@@ -67,7 +67,8 @@ const getColores = (
    ">
 
     <div class="flex items-center justify-start gap-1" v-if="clas_opciones.length">
-      <button type="button" @click="handleChangeExpandido" class="rounded-full w-8 h-8 shadow-xl flex items-center justify-center bg-white cursor-pointer
+      <button type="button" @click="handleChangeExpandido"  title="Clasificaciones"
+      class="rounded-full w-8 h-8 shadow-xl flex items-center justify-center bg-white cursor-pointer
           border border-gray-200 hover:bg-gray-100
         ">
         <span class="material-symbols-outlined  icono-btn" :class="{

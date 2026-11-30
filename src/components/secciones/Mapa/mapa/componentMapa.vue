@@ -189,6 +189,13 @@ watch(
 // Evento de clic sobre un estado
 function handleClickEF({ feature, layer }: GeoJsonFeatureEvent) {
   const id = formatearID(feature.properties?.CVE_ENT);
+
+  const proyectos = proyectosPPI.value.filter(
+    (pr) => pr.ID_EF === feature.properties?.CVE_ENT
+  );
+
+  if (proyectos.length < 1 ) return;
+
   filtros.value.id_ef = id;
   filtros.value.id_municipio = undefined;
 }
@@ -305,6 +312,25 @@ watch(
         fillOpacity: selec ? estiloEFSeleccionado.fillOpacity : estiloEF.fillOpacity,
       })
     })
+/*
+    if (!capaMunicipios.value) return
+    if (filtros.value.id_municipio) return
+    capaMunicipios.value.eachLayer((layer) => {
+      if (!(layer instanceof L.Path)) return;
+
+      const feature = (layer as L.Path & {
+        feature?: GeoJSON.Feature;
+      }).feature;
+      const fid = feature?.properties?.CVEGEO;
+      const np = nvo.filter((pr) => pr.ID_MUN === fid).length;
+      const colorFil = getChoroplethColor(np).color;
+      const selec = filtros.value.id_municipio === fid;
+      layer.setStyle({
+        ...estiloMun,
+        fillColor: colorFil,
+        fillOpacity: selec ? estiloMunSeleccionado.fillOpacity : estiloMun.fillOpacity,
+      })
+    })*/
   },
   { deep: true }
 );
@@ -347,7 +373,7 @@ function dibujarProyectos(): L.FeatureGroup {
     // Crear marcador
     const marcador = L.circleMarker([lat, lon], {
       ...estiloBase,
-      fillColor: clasificacionColores[proyecto.CLASIFICACION].normal ?? estiloBase.fillColor
+      fillColor: clasificacionColores[proyecto.CLASIFICACION]?.normal ?? estiloBase.fillColor
     });
 
     // Popup
