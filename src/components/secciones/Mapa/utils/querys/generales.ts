@@ -24,6 +24,7 @@ export function generarFiltros(
 
     if (!columna) continue;
 
+    // Array: IN
     if (Array.isArray(valor)) {
       if (!valor.length) continue;
 
@@ -32,11 +33,53 @@ export function generarFiltros(
       );
 
       params.push(...valor);
-
-    } else {
-      condiciones.push(`${columna} = ?`);
-      params.push(valor);
+      continue;
     }
+
+    // Rango: BETWEEN o comparaciones
+    if (
+      typeof valor === 'object' &&
+      'desde' in valor ||
+      typeof valor === 'object' &&
+      'hasta' in valor
+    ) {
+      const rango = valor as FiltroRango;
+
+      if (rango.desde !== undefined) {
+        condiciones.push(`${columna} > ?`);
+        params.push(rango.desde);
+      }
+
+      if (rango.hasta !== undefined) {
+        condiciones.push(`${columna} <= ?`);
+        params.push(rango.hasta);
+      }
+
+      continue;
+    }
+
+    // Operadores: >, <, >=, <=, !=, =
+    if (
+      typeof valor === 'object' &&
+      'operador' in valor &&
+      'valor' in valor
+    ) {
+      const { operador, valor: valorFiltro } = valor as FiltroOperador;
+
+      const operadoresPermitidos: Operador[] = [
+        '=', '>', '<', '>=', '<=', '!='
+      ];
+
+      if (!operadoresPermitidos.includes(operador)) continue;
+
+      condiciones.push(`${columna} ${operador} ?`);
+      params.push(valorFiltro);
+      continue;
+    }
+
+    // Igualdad por defecto
+    condiciones.push(`${columna} = ?`);
+    params.push(valor);
   }
 
   return {
@@ -46,20 +89,30 @@ export function generarFiltros(
     params
   };
 }
+type Operador = '=' | '>' | '<' | '>=' | '<=' | '!=';
+export interface FiltroRango {
+  desde?: number;
+  hasta?: number;
+}
+export interface FiltroOperador {
+  operador: Operador;
+  valor: number;
+}
 const columnas: Partial<Record<keyof Filtros, string>> = {
-  id_ef: 'ID_EF',
-  id_municipio: 'ID_MUN',
-  fase: 'FASE',
-  tipo3_PPI:"TIPO3_PPI",
-  estatus:"ESTATUS_OPERACION",
-  region:"REGION",
-  metropoli:"METROPOLI",
-  ramo:"RAMO",
-  unidad:"UNIDAD",
-  fecha_inicio:"FECHA_INICIO_CAL_FF",
-  fecha_final:"FECHA_FIN_CAL_FF",
-  monto_total:"MONTO_TOTAL_INVERSION",
-  clasificacion:"CLASIFICACION",
+  id_ef:          'p1.ID_EF',
+  id_municipio:   'p1.ID_MUN',
+  fase:           'p1.FASE',
+  tipo3_PPI:      "p1.TIPO3_PPI",
+  estatus:        "p1.ESTATUS_OPERACION",
+  region:         "p1.REGION",
+  metropoli:      "p1.METROPOLI",
+  ramo:           "p1.RAMO",
+  unidad:         "p1.UNIDAD",
+  fecha_inicio:   "p1.FECHA_INICIO_CAL_FF",
+  fecha_final:    "p1.FECHA_FIN_CAL_FF",
+  monto_total:    "p1.MONTO_TOTAL_INVERSION",
+  clasificacion:  "CLASIFICACION",
+  numProyectos:   "p2.TOTAL_PROYECTOS"
 
 };
 export const formatearMoneda = (valor: number) => {

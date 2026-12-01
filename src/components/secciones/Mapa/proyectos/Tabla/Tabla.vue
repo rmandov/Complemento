@@ -207,7 +207,7 @@ function descargar(){
       </table>
     </div>
 
-    <div class="flex items-center justify-between">
+    <div class="flex items-start justify-between">
       <div v-if="descarga">
         <button
         type="button"

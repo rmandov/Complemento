@@ -56,7 +56,6 @@ watch(()=>filtros.value.metropoli,async (met)=>{
   deep:true
 })
 watch(() => filtros.value.id_ef, async (nvo) => {
-  console.log("ef",nvo);
 
   if (nvo !== undefined && nvo !== null) {
     await listarMun(nvo);

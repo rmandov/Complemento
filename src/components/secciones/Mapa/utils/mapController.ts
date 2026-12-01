@@ -1,6 +1,17 @@
-import { ref, Ref } from "vue";
+import {  Ref, shallowRef } from "vue";
 import L from "leaflet";
 import { GeoJsonObject } from "geojson";
+const _origUpdatePos = (L.Tooltip.prototype as any)._updatePosition;
+(L.Tooltip.prototype as any)._updatePosition = function () {
+  if (!this._map) return;
+  _origUpdatePos.call(this);
+};
+
+const _origAnimateZoom = (L.Tooltip.prototype as any)._animateZoom;
+(L.Tooltip.prototype as any)._animateZoom = function (e: any) {
+  if (!this._map) return;
+  _origAnimateZoom.call(this, e);
+};
 export let mapa: L.Map | null = null;
 export function initMap(mapaContainer: Ref<HTMLElement | null>): L.Map | null {
   if (!mapaContainer.value) return null;
@@ -163,12 +174,17 @@ export function addGeoJsonToMap(
 
   return layer;
 }
-export const capaEstados = ref<L.GeoJSON | null>(null);
-export const capaMunicipios = ref<L.GeoJSON | null>(null);
-export const geoJsonEstados = ref();
-export const capaProyectos = ref<L.FeatureGroup>();
+export const capaEstados = shallowRef<L.GeoJSON | null>(null);
+export const capaMunicipios = shallowRef<L.GeoJSON | null>(null);
+export const geoJsonEstados = shallowRef();
+export const capaProyectos = shallowRef<L.FeatureGroup>();
 export function removeGeoJsonFromMap(map: L.Map, layer: L.GeoJSON | null | undefined): void {
   if (!layer) return;
+
+  layer.eachLayer((subLayer) => {
+    subLayer.closeTooltip();
+    subLayer.unbindTooltip();
+  });
 
   if (map.hasLayer(layer)) {
     map.removeLayer(layer);

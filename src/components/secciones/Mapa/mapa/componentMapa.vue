@@ -38,6 +38,7 @@ import { obtenerPPIFIltro } from '../utils/querys/predeterminadoQuerys';
 import { formatearMoneda } from '../utils/querys/generales';
 import FiltroClasificaciones from '../filtros/FiltroClasificaciones.vue';
 import BotonActivarProyectos from './BotonActivarProyectos.vue';
+import FiltroEscalaColor from '../filtros/FiltroEscalaColor.vue';
 
 const mapa = ref<L.Map | null>(null);
 const mapaContainer = ref<HTMLElement | null>(null);
@@ -80,7 +81,23 @@ async function crearCapaEstados() {
         onFeatureMouseOut: handleMouseOutEF
       }
     );
+    if (capaEstados.value) {
+      capaEstados.value.eachLayer((layer) => {
 
+        const feature = (layer as L.Path & {
+          feature?: GeoJSON.Feature;
+        }).feature;
+
+        const fnom = feature?.properties?.NOMGEO;
+        layer.bindTooltip(fnom,
+          {
+            sticky:true,
+            direction:"auto",
+            offset:[5,5]
+          }
+        );
+      })
+    }
     // Aplicar selección existente al cargar la capa
     actualizarEstiloEF(filtros.value.id_ef);
   }
@@ -194,7 +211,7 @@ function handleClickEF({ feature, layer }: GeoJsonFeatureEvent) {
     (pr) => pr.ID_EF === feature.properties?.CVE_ENT
   );
 
-  if (proyectos.length < 1 ) return;
+  if (proyectos.length < 1) return;
 
   filtros.value.id_ef = id;
   filtros.value.id_municipio = undefined;
@@ -281,8 +298,8 @@ function handleChangeCapaProyectos() {
   }
   else {
     capaProyectos.value?.clearLayers();
-    if (capaProyectos.value){
-          mapa.value?.addLayer(capaProyectos.value);
+    if (capaProyectos.value) {
+      mapa.value?.addLayer(capaProyectos.value);
 
     }
 
@@ -312,25 +329,25 @@ watch(
         fillOpacity: selec ? estiloEFSeleccionado.fillOpacity : estiloEF.fillOpacity,
       })
     })
-/*
-    if (!capaMunicipios.value) return
-    if (filtros.value.id_municipio) return
-    capaMunicipios.value.eachLayer((layer) => {
-      if (!(layer instanceof L.Path)) return;
+    /*
+        if (!capaMunicipios.value) return
+        if (filtros.value.id_municipio) return
+        capaMunicipios.value.eachLayer((layer) => {
+          if (!(layer instanceof L.Path)) return;
 
-      const feature = (layer as L.Path & {
-        feature?: GeoJSON.Feature;
-      }).feature;
-      const fid = feature?.properties?.CVEGEO;
-      const np = nvo.filter((pr) => pr.ID_MUN === fid).length;
-      const colorFil = getChoroplethColor(np).color;
-      const selec = filtros.value.id_municipio === fid;
-      layer.setStyle({
-        ...estiloMun,
-        fillColor: colorFil,
-        fillOpacity: selec ? estiloMunSeleccionado.fillOpacity : estiloMun.fillOpacity,
-      })
-    })*/
+          const feature = (layer as L.Path & {
+            feature?: GeoJSON.Feature;
+          }).feature;
+          const fid = feature?.properties?.CVEGEO;
+          const np = nvo.filter((pr) => pr.ID_MUN === fid).length;
+          const colorFil = getChoroplethColor(np).color;
+          const selec = filtros.value.id_municipio === fid;
+          layer.setStyle({
+            ...estiloMun,
+            fillColor: colorFil,
+            fillOpacity: selec ? estiloMunSeleccionado.fillOpacity : estiloMun.fillOpacity,
+          })
+        })*/
   },
   { deep: true }
 );
@@ -404,6 +421,7 @@ function dibujarProyectos(): L.FeatureGroup {
     <BotonRegresar @on-click="filtros.id_ef = undefined" />
     <BotonActivarProyectos :habilitado="habilitarCapaProyectos" @on-click="handleChangeCapaProyectos" />
     <FiltroClasificaciones />
+    <FiltroEscalaColor />
   </div>
 </template>
 <style scoped></style>
