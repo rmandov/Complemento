@@ -62,7 +62,7 @@ const getColores = (
 </script>
 <template>
   <div class="absolute   max-w-[10rem] ps-2
-   z-999 left-0 top-20 h-full overflow-hidden max-h-[calc(100%-5rem)]
+   z-999 left-0 top-0 h-full overflow-hidden max-h-full py-2
    flex flex-col items-start justify-start gap-2 contenedor
    ">
 

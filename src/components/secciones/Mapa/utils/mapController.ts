@@ -24,7 +24,7 @@ export function initMap(mapaContainer: Ref<HTMLElement | null>): L.Map | null {
     maxBounds: mexicoBounds,
     maxBoundsViscosity: 0.5,
     scrollWheelZoom: false,
-    zoomControl: true,
+    zoomControl: false,
   });
 
   // Crear pane para etiquetas
