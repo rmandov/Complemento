@@ -94,6 +94,10 @@ export interface FiltroRango {
   desde?: number;
   hasta?: number;
 }
+export interface FiltroRangoFecha{
+  operador: Operador;
+  valor: string;
+}
 export interface FiltroOperador {
   operador: Operador;
   valor: number;
@@ -108,11 +112,12 @@ const columnas: Partial<Record<keyof Filtros, string>> = {
   metropoli:      "p1.METROPOLI",
   ramo:           "p1.RAMO",
   unidad:         "p1.UNIDAD",
-  fecha_inicio:   "p1.FECHA_INICIO_CAL_FF",
-  fecha_final:    "p1.FECHA_FIN_CAL_FF",
+
   monto_total:    "p1.MONTO_TOTAL_INVERSION",
   clasificacion:  "CLASIFICACION",
-  numProyectos:   "p2.TOTAL_PROYECTOS"
+  numProyectos:   "p2.TOTAL_PROYECTOS",
+  fechaInicial:"p1.FECHA_INICIO_CAL_FF",
+  fechaFinal:"p1.FECHA_FIN_CAL_FF"
 
 };
 export const formatearMoneda = (valor: number) => {

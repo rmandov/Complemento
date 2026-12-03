@@ -6,7 +6,7 @@ import FiltrosMapa from './filtros/FiltrosMapa.vue';
 import PestanasMapa from './pestanasMapa/pestanasMapa.vue';
 import { PPI } from "./utils/duckdb";
 import { regresarMapa } from "./utils/mapController";
-import { FiltroOperador, FiltroRango } from "./utils/querys/generales";
+import { FiltroOperador, FiltroRango, FiltroRangoFecha } from "./utils/querys/generales";
 const tabActiva = ref<number>(0);
 const filtros = ref<Filtros>({
   tipo_filtro: undefined
@@ -24,12 +24,13 @@ export interface Filtros {
   metropoli?:string;
   ramo?:string;
   unidad?:string;
-  fecha_inicio?:Date;
-  fecha_final?:Date;
+
   monto_total?:number;
   tipo_area?:number;
   clasificacion?:string[];
   numProyectos?: FiltroRango;
+  fechaInicial?:FiltroRangoFecha;
+  fechaFinal?:FiltroRangoFecha;
 }
 const limpiarFiltros = () => {
   filtros.value = {
@@ -43,12 +44,12 @@ const limpiarFiltros = () => {
     ramo:undefined,
     unidad:undefined,
     tipo_filtro:undefined,
-    fecha_final:undefined,
-    fecha_inicio:undefined,
     monto_total:undefined,
     tipo_area:undefined,
     clasificacion:undefined,
     numProyectos:undefined,
+    fechaInicial:undefined,
+    fechaFinal:undefined
   }
   regresarMapa();
 }

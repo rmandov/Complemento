@@ -57,8 +57,8 @@ watch(()=>filtros.value.numProyectos,(nvo)=>{
 },{deep:true})
 </script>
 <template>
-  <div class="absolute w-auto max-w-[full]  h-auto bottom-5 right-5  z-999" title="Escala coroplética">
-    <div class=" flex items-center justify-between contenedor">
+  <div class=" w-auto max-w-[50%] overflow-auto  h-auto" title="Escala coroplética">
+    <div class=" flex items-center justify-end contenedor">
       <button type="button" v-for="(escala, idx) in escalas" :key="escala.value"
       :title="escala.label"
       @click="aplicarFiltro(escala.value, escalas[idx + 1]?.value)"

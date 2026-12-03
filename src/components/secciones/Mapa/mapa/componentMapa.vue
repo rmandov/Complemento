@@ -39,6 +39,8 @@ import { formatearMoneda } from '../utils/querys/generales';
 import FiltroClasificaciones from '../filtros/FiltroClasificaciones.vue';
 import BotonActivarProyectos from './BotonActivarProyectos.vue';
 import FiltroEscalaColor from '../filtros/FiltroEscalaColor.vue';
+import ContadorPPEXT from '../filtros/filtrosAreasInteres/ContadorPPEXT.vue';
+import FiltroRangoFechas from '../filtros/filtrosAreasInteres/FiltroRangoFechas.vue';
 
 const mapa = ref<L.Map | null>(null);
 const mapaContainer = ref<HTMLElement | null>(null);
@@ -91,9 +93,9 @@ async function crearCapaEstados() {
         const fnom = feature?.properties?.NOMGEO;
         layer.bindTooltip(fnom,
           {
-            sticky:true,
-            direction:"auto",
-            offset:[5,5]
+            sticky: true,
+            direction: "auto",
+            offset: [5, 5]
           }
         );
       })
@@ -421,7 +423,13 @@ function dibujarProyectos(): L.FeatureGroup {
     <BotonRegresar @on-click="filtros.id_ef = undefined" />
     <BotonActivarProyectos :habilitado="habilitarCapaProyectos" @on-click="handleChangeCapaProyectos" />
     <FiltroClasificaciones />
-    <FiltroEscalaColor />
+    <main
+      class="absolute z-999 bottom-6 right-0  w-full max-w-full md:max-w-[calc(100%-10rem)] overflow-auto gap-2 h-[5rem] flex items-end justify-between ">
+      <FiltroRangoFechas />
+      <FiltroEscalaColor />
+    </main>
+
+    <ContadorPPEXT />
   </div>
 </template>
 <style scoped></style>

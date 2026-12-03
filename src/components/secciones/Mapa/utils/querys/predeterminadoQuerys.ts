@@ -63,8 +63,6 @@ LEFT JOIN PROYECTOS p2
   console.log(querySql, filtrar.params);
 
   const respuesta = await query<PPI>(querySql, [...filtrar.params]);
-  console.table(respuesta.slice(0,10));
-
   return respuesta;
 }
 export async function obtenerEstatus(): Promise<ListaEstatus[]> {
@@ -75,7 +73,7 @@ export async function obtenerEstatus(): Promise<ListaEstatus[]> {
 
 export async function obtenerEF(filtros: Filtros): Promise<ListaEF[]> {
   const filtrar = generarFiltros(filtros);
-  const querySql: string = `SELECT DISTINCT ID_EF, EF FROM PPI p1 WHERE 1 = 1 ${filtrar.where} ORDER BY ID_EF ASC`;
+  const querySql: string = `SELECT DISTINCT ID_EF, EF FROM PPI p1 WHERE CAST(ID_EF AS INTEGER) < 33 ${filtrar.where} ORDER BY ID_EF ASC`;
   const respuesta = await query<ListaEF>(querySql, filtrar.params);
   return respuesta;
 }
@@ -114,6 +112,30 @@ export async function obtenerClasificaciones(): Promise<ListaClasificaciones[]> 
   const respuesta = await query<ListaClasificaciones>(querySql);
   return respuesta;
 }
+export async function obtenerPPExtranjero(filtros: Filtros): Promise<ListaEnExtranjero[]> {
+  const filtrar = generarFiltros(filtros);
+  const querySql: string = `
+    WITH PROYECTOS AS (
+    SELECT
+        ID_EF,
+        COUNT(CC) AS TOTAL_PROYECTOS
+    FROM PPI
+    GROUP BY ID_EF
+)
+  SELECT  p1.EF AS TIPO,
+    COUNT(*) AS TOTAL FROM PPI p1 JOIN PROYECTOS p2 ON p1.ID_EF = p2.ID_EF WHERE p1.ID_EF IN ('33', '34', '35')  ${filtrar.where}
+GROUP BY p1.ID_EF, p1.EF ORDER BY p1.ID_EF`;
+  const respuesta = await query<ListaEnExtranjero>(querySql, filtrar.params);
+  return respuesta;
+}
+export async function obtenerRangoFechas(): Promise<ListaRangoFechas> {
+  const querySql: string = `SELECT
+    MIN(YEAR(FECHA_INICIO_CAL_FF)) AS INICIAL,
+    MAX(YEAR(FECHA_FIN_CAL_FF)) AS FINAL
+FROM PPI;`;
+  const respuesta = await query<ListaRangoFechas>(querySql);
+  return respuesta[0];
+}
 export interface ContarTotal {
   total: number;
 }
@@ -146,4 +168,12 @@ export interface ListaUnidad {
 }
 export interface ListaClasificaciones {
   CLASIFICACION: string;
+}
+export interface ListaEnExtranjero {
+  TIPO: string;
+  TOTAL: number;
+}
+export interface ListaRangoFechas{
+  INICIAL:number;
+  FINAL:number;
 }
