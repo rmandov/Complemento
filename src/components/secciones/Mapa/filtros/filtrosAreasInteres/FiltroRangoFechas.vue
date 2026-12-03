@@ -1,4 +1,3 @@
-
 <script setup lang="ts">
 import { inject, ref, Ref, watch } from 'vue';
 import { Filtros } from '../../ViewMapa.vue';
@@ -114,19 +113,10 @@ watch(
 
 <template>
   <div class="flex-1">
-    <RangeSliderInput
-      v-if="cargado && years"
-      id="rango-years"
-      :min="Number(years.INICIAL)"
-      :max="Number(years.FINAL)"
-      :step="1"
-      v-model="rango"
-    />
+    <RangeSliderInput v-if="cargado && years" id="rango-years" :min="Number(years.INICIAL)" :max="Number(years.FINAL)"
+      :step="1" v-model="rango" />
 
-    <div
-      v-else
-      class="w-full h-[2rem] flex items-center justify-between px-2 animate-pulse"
-    >
+    <div v-else class="w-full h-[2rem] flex items-center justify-between px-2 animate-pulse">
       <div class="w-4 rounded-full h-4 bg-gray-200"></div>
       <div class="flex-1 h-1 bg-gray-200"></div>
       <div class="w-4 rounded-full h-4 bg-gray-200"></div>
