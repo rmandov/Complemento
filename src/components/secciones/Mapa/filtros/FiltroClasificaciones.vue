@@ -1,10 +1,11 @@
 <script lang="ts" setup>
 import { inject, onMounted, Ref, ref, watch } from 'vue';
-import {  obtenerClasificaciones } from '../utils/querys/predeterminadoQuerys.js';
+import { obtenerClasificaciones } from '../utils/querys/predeterminadoQuerys.js';
 import { Filtros } from '../ViewMapa.vue';
 import { clasificacionColores, ClassificationStyle } from '../utils/estilosCapas.js';
 
 const filtros = inject<Ref<Filtros>>('filtros')!;
+const cargado = inject<Ref<boolean>>('cargado')!;
 const expandido = ref(true);
 const mostrarLabel = ref(true);
 const clas_opciones = ref<string[]>([]);
@@ -12,6 +13,8 @@ const clas_opciones = ref<string[]>([]);
 onMounted(async () => {
   clas_opciones.value = (await obtenerClasificaciones()).map((op) => op.CLASIFICACION);
   filtros.value.clasificacion = clas_opciones.value;
+  cargado.value = true;
+
 })
 
 function handleChangeExpandido() {
@@ -38,12 +41,12 @@ function handleClickClas(id: string) {
     [...filtros.value.clasificacion, id]
 
 }
-watch(()=>filtros.value.clasificacion,(nvo)=>{
-  if(!nvo){
-      filtros.value.clasificacion = clas_opciones.value;
+watch(() => filtros.value.clasificacion, (nvo) => {
+  if (!nvo) {
+    filtros.value.clasificacion = clas_opciones.value;
 
   }
-},{deep:true})
+}, { deep: true })
 
 
 
@@ -61,14 +64,13 @@ const getColores = (
 };
 </script>
 <template>
-  <div class="absolute   max-w-[10rem] ps-2
+  <div v-if="cargado" class="absolute   max-w-[10rem] ps-2
    z-999 left-0 top-0 h-full overflow-hidden max-h-full py-2
    flex flex-col items-start justify-start gap-2 contenedor
    ">
 
-    <div class="flex items-center justify-start gap-1" v-if="clas_opciones.length">
-      <button type="button" @click="handleChangeExpandido"  title="Clasificaciones"
-      class="rounded-full w-8 h-8 shadow-xl flex items-center justify-center bg-white cursor-pointer
+    <div class="flex items-center justify-start gap-1">
+      <button type="button" @click="handleChangeExpandido" title="Clasificaciones" class="rounded-full w-8 h-8 shadow-xl flex items-center justify-center bg-white cursor-pointer
           border border-gray-200 hover:bg-gray-100
         ">
         <span class="material-symbols-outlined  icono-btn" :class="{
@@ -109,6 +111,22 @@ const getColores = (
           }">{{ clas }}</span>
         </div>
       </button>
+    </div>
+  </div>
+  <div v-else class="absolute   max-w-[10rem] ps-2
+   z-999 left-0 top-0 h-full overflow-hidden max-h-full py-2
+   flex flex-col items-start justify-start gap-2 contenedor animate-pulse
+   ">
+    <div class="flex items-center justify-start gap-1">
+      <div class="rounded-full w-8 h-8 bg-gray-200">
+      </div>
+      <div class="rounded-full w-8 h-8 bg-gray-200">
+      </div>
+    </div>
+    <div class="flex-1 flex flex-col gap-2 w-full items-start w-full">
+      <div v-for="btn in 14" :key="btn" class="w-34 h-8 bg-gray-200 rounded-full">
+
+      </div>
     </div>
   </div>
 </template>

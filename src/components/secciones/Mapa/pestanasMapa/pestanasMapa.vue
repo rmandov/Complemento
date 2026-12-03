@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import type { Component, KeepAlive } from 'vue';
+import type { Component, KeepAlive, Ref } from 'vue';
 import ComponentMapa from '../mapa/componentMapa.vue';
 import Proyectos from '../proyectos/Proyectos.vue';
+import { inject } from 'vue';
 
 const activeTab = defineModel<number>({
   required: true
@@ -31,6 +32,7 @@ const tabs:Tab[] = [
     disabled:true
   }
 ]
+const cargado = inject<Ref<boolean>>('cargado')!;
 
 export interface Tab {
   id: number,
@@ -43,7 +45,7 @@ export interface Tab {
 <template>
   <section class="flex flex-col gap-2 lg:max-w-[70%] w-full min-h-[80dvh] lg:min-h-[70%] border rounded-xl shadow-xl border-gray-100 px-4 py-4 bg-white">
     <div>
-      <button v-for="tab in tabs" :key="tab.id" @click="activeTab = tab.id" :disabled="tab.disabled"
+      <button v-for="tab in tabs" :key="tab.id" @click="activeTab = tab.id" :disabled="tab.disabled || !cargado"
         class="boton-tab" :class="{
           'activo':tab.id === activeTab
         }"
@@ -76,7 +78,6 @@ export interface Tab {
   color: #111827;
   text-decoration: underline #111827 2px;
   text-underline-offset: 1rem;
-  font-weight: bold;
 }
 .boton-tab:disabled{
   opacity: 0.5;

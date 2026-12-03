@@ -57,11 +57,11 @@ function handleCLickEstatus(id: string) {
       </div>
       <div>
         <h5 class="font-bold">Estatus</h5>
-        <div v-for="(est, ind) in estatus" :key="ind" class=" flex items-center justify-between gap-2">
-          <label :for="est.ESTATUS_OPERACION" class="truncate text-xs" :title="est.ESTATUS_OPERACION">{{
+        <div v-for="(est, ind) in estatus" :key="ind" class=" flex items-center justify-between ">
+          <label :for="est.ESTATUS_OPERACION" class="flex-1 pe-2 truncate text-xs cursor-pointer" :title="est.ESTATUS_OPERACION">{{
             est.ESTATUS_OPERACION
           }}</label>
-          <input type="checkbox" :id="est.ESTATUS_OPERACION" :name="est.ESTATUS_OPERACION"
+          <input type="checkbox" :id="est.ESTATUS_OPERACION" :name="est.ESTATUS_OPERACION" class="cursor-pointer"
            :value="est.ESTATUS_OPERACION"
             :checked="filtros.estatus?.includes(est.ESTATUS_OPERACION)"
             @change="handleCLickEstatus(est.ESTATUS_OPERACION)" />

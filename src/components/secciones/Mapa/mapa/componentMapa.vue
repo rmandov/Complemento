@@ -424,7 +424,9 @@ function dibujarProyectos(): L.FeatureGroup {
     <BotonActivarProyectos :habilitado="habilitarCapaProyectos" @on-click="handleChangeCapaProyectos" />
     <FiltroClasificaciones />
     <main
-      class="absolute z-999 bottom-6 right-0  w-full max-w-full md:max-w-[calc(100%-10rem)] overflow-auto gap-2 h-[5rem] flex items-end justify-between ">
+      class="absolute z-999 bottom-6 right-0  w-full max-w-full
+       md:max-w-[calc(100%-10rem)] overflow-auto gap-2 h-auto
+        flex items-end justify-end contenedor">
       <FiltroRangoFechas />
       <FiltroEscalaColor />
     </main>
@@ -432,4 +434,12 @@ function dibujarProyectos(): L.FeatureGroup {
     <ContadorPPEXT />
   </div>
 </template>
-<style scoped></style>
+<style scoped>
+.contenedor {
+  pointer-events: none;
+}
+
+.contenedor>* {
+  pointer-events: auto;
+}
+</style>

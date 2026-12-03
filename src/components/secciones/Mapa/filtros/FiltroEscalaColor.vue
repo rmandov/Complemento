@@ -3,6 +3,7 @@ import { inject, ref, Ref, watch } from 'vue';
 import { getChoroplethColor } from '../utils/estilosCapas';
 import { Filtros } from '../ViewMapa.vue';
 
+const cargado = inject<Ref<boolean>>("cargado")!;
 const filtros = inject<Ref<Filtros>>('filtros')!;
 const activo = ref<number | null>(null)
 const escalas = [
@@ -36,41 +37,46 @@ const escalas = [
   }
 ]
 
-function aplicarFiltro(num:number,hasta:number){
-  if(filtros.value.numProyectos && filtros.value.numProyectos.desde == num){
+function aplicarFiltro(num: number, hasta: number) {
+  if (filtros.value.numProyectos && filtros.value.numProyectos.desde == num) {
     filtros.value.numProyectos = undefined
   }
-  else{
-    filtros.value.numProyectos={
-      desde:num,
-      hasta:hasta
+  else {
+    filtros.value.numProyectos = {
+      desde: num,
+      hasta: hasta
     }
   }
 }
-watch(()=>filtros.value.numProyectos,(nvo)=>{
-  if(nvo?.desde){
-    activo.value=nvo.desde
+watch(() => filtros.value.numProyectos, (nvo) => {
+  if (nvo?.desde) {
+    activo.value = nvo.desde
   }
-  else{
+  else {
     activo.value = null
   }
-},{deep:true})
+}, { deep: true })
 </script>
 <template>
-  <div class=" w-auto max-w-[50%] overflow-auto  h-auto" title="Escala coroplética">
-    <div class=" flex items-center justify-end contenedor">
-      <button type="button" v-for="(escala, idx) in escalas" :key="escala.value"
-      :title="escala.label"
-      @click="aplicarFiltro(escala.value, escalas[idx + 1]?.value)"
-      class="w-10 h-auto btn-escala flex flex-col text-center cursor-pointer"
-      :class="{ 'activo': activo === escala.value }"
-      :style="{
-        '--bg-escala':getChoroplethColor(escala.value).color,
-        '--bg-escala-hover':getChoroplethColor(escala.value).hover,
-      }">
-      <span class="w-full h-4 bg-(--bg-escala)"></span>
+  <div class=" w-full max-w-[18rem] overflow-auto  h-full " title="Escala coroplética">
+    <div class=" flex items-center justify-end contenedor " v-if="cargado">
+      <button type="button" v-for="(escala, idx) in escalas" :key="escala.value" :title="escala.label"
+        @click="aplicarFiltro(escala.value, escalas[idx + 1]?.value)"
+        class="w-10 h-auto btn-escala flex flex-col text-center cursor-pointer"
+        :class="{ 'activo': activo === escala.value }" :style="{
+          '--bg-escala': getChoroplethColor(escala.value).color,
+          '--bg-escala-hover': getChoroplethColor(escala.value).hover,
+        }">
+        <span class="w-full h-4 bg-(--bg-escala)"></span>
         <span class="text-xs">{{ escala.label }}</span>
       </button>
+    </div>
+    <div v-else class="w-full h-[2rem] animate-pulse flex items-center justify-end gap-0  rounded ">
+      <div v-for="boton in escalas" :key="boton.value"
+        class="w-10 h-auto  flex flex-col items-center gap-1 ">
+        <span class="w-full h-4 bg-gray-200"></span>
+        <span class="text-xs w-4 h-2 bg-gray-200"></span>
+      </div>
     </div>
   </div>
 </template>
@@ -90,7 +96,8 @@ watch(()=>filtros.value.numProyectos,(nvo)=>{
 .contenedor .btn-escala.activo {
   opacity: 1;
 }
-.btn-escala:hover{
+
+.btn-escala:hover {
   opacity: 1 !important;
 }
 </style>

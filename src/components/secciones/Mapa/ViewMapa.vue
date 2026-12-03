@@ -6,13 +6,13 @@ import FiltrosMapa from './filtros/FiltrosMapa.vue';
 import PestanasMapa from './pestanasMapa/pestanasMapa.vue';
 import { PPI } from "./utils/duckdb";
 import { regresarMapa } from "./utils/mapController";
-import { FiltroOperador, FiltroRango, FiltroRangoFecha } from "./utils/querys/generales";
+import {  FiltroRango, FiltroRangoFecha } from "./utils/querys/generales";
 const tabActiva = ref<number>(0);
 const filtros = ref<Filtros>({
   tipo_filtro: undefined
 })
 const datos = ref<PPI[]>([]);
-
+const cargado = ref<boolean>(false)
 export interface Filtros {
   id_ef?: string,
   id_municipio?: string;
@@ -56,6 +56,7 @@ const limpiarFiltros = () => {
 provide("filtros", filtros);
 provide("datos", datos);
 provide("limpiarFiltros", limpiarFiltros);
+provide("cargado",cargado)
 </script>
 <template>
   <div class="seccion h-full">
