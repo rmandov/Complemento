@@ -128,12 +128,23 @@ GROUP BY p1.ID_EF, p1.EF ORDER BY p1.ID_EF`;
   const respuesta = await query<ListaEnExtranjero>(querySql, filtrar.params);
   return respuesta;
 }
-export async function obtenerRangoFechas(): Promise<ListaRangoFechas> {
-  const querySql: string = `SELECT
+export async function obtenerRangoFechas(filtros: Filtros): Promise<ListaRangoFechas> {
+    const filtrar = generarFiltros(filtros);
+
+  const querySql: string = `
+  WITH PROYECTOS AS (
+    SELECT
+        ID_EF,
+        COUNT(CC) AS TOTAL_PROYECTOS
+    FROM PPI
+    GROUP BY ID_EF
+)
+
+  SELECT
     MIN(YEAR(FECHA_INICIO_CAL_FF)) AS INICIAL,
     MAX(YEAR(FECHA_FIN_CAL_FF)) AS FINAL
-FROM PPI;`;
-  const respuesta = await query<ListaRangoFechas>(querySql);
+FROM PPI p1 JOIN PROYECTOS p2 ON p1.ID_EF = p2.ID_EF  WHERE 1 = 1 ${filtrar.where}`;
+  const respuesta = await query<ListaRangoFechas>(querySql, filtrar.params);
   return respuesta[0];
 }
 export interface ContarTotal {
