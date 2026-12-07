@@ -7,6 +7,7 @@ import Predeterminado from './Predeterminado.vue';
 import { handleMouseLeave, handleMouseMove } from '@/modules/map/composables/gsap/magenticButton';
 
 const filtros = inject<Ref<Filtros>>("filtros")!;
+const cargado = inject<Ref<boolean>>('cargado')!;
 const limpiarFiltros = inject<() => void>("limpiarFiltros")!;
 const activeTab = ref<number | null>(null);
 function handleClickTab(id: number) {
@@ -49,11 +50,6 @@ const tabs = [
   },
   {
     id: 2,
-    label: "Categorías",
-    icono: "list_alt"
-  },
-  {
-    id: 3,
     label: "Ramo",
     icono: "dashboard_customize"
   }
@@ -81,7 +77,7 @@ const tabs = [
       </table>
     </div>
     <div class="flex-1 max-h-full h-full overflow-hidden py-1 flex flex-col xl:flex-row gap-4">
-      <div class="grid grid-cols-4 xl:flex flex-col
+      <div v-if="cargado" class="grid grid-cols-4 xl:flex flex-col
        gap-2 rounded-lg border border-gray-100 shadow p-2 bg-sky-50/50">
         <button type="button" v-for="tab in tabs" :key="tab.id" :title="tab.label"
           class="rounded-md shadow border border-gray-100 boton-tipo-filtro p-2 bg-white col-span-2 md:col-span-1 lg:col-span-4"
@@ -94,15 +90,31 @@ const tabs = [
           <span class="text-sm">{{ tab.label }}</span>
         </button>
       </div>
-      <div class=" flex-1 flex flex-col gap-2 items-end h-full overflow-hidden relative max-h-full">
-        <Predeterminado />
+      <div v-else class=" grid grid-cols-4 xl:flex flex-col
+       gap-2 rounded-lg border border-gray-100 shadow p-2 bg-sky-50/50">
+        <div v-for="btn in 3" :key="btn" class="rounded-md
+        w-[5rem] h-[4rem] animate-pulse p-2 bg-gray-200 col-span-2 md:col-span-1 lg:col-span-4">
+
+        </div>
+      </div>
+      <div v-if="cargado" class=" flex-1 flex flex-col gap-2 items-end h-full overflow-hidden relative max-h-full">
+        <div class="flex-1 max-h-full h-full w-full overflow-auto">
+          <Predeterminado/>
+        </div>
         <button type="button" class=" rounded py-0 px-2 bg-sky-600 hover:bg-sky-800 text-white
            cursor-pointer transition-all ease duration-300" @click="limpiarFiltros">
           Limpiar
         </button>
       </div>
-    </div>
+      <div v-else class="animate-pulse flex-1 flex flex-col gap-2 items-end h-full overflow-hidden relative max-h-full">
+        <div class="flex-1 max-h-full h-full w-full overflow-auto bg-gray-200 rounded-lg">
 
+        </div>
+        <div class=" rounded  bg-gray-200 h-6 w-16">
+
+        </div>
+      </div>
+    </div>
   </aside>
 </template>
 <style lang="css" scoped>

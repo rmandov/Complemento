@@ -7,7 +7,7 @@ export async function contarTotal(filtros: Filtros): Promise<ContarTotal> {
   const filtrar = generarFiltros(filtros);
 
   const querySql: string = `SELECT COUNT(*) AS total
-FROM ppi WHERE 1 = 1 ${filtrar.where};
+FROM PPI p1 WHERE 1 = 1 ${filtrar.where};
 `;
 
   const respuesta = await query<ContarTotal>(querySql, filtrar.params);
@@ -20,8 +20,17 @@ FROM ppi WHERE 1 = 1 ${filtrar.where};
 export async function calcularTop3(filtros: Filtros): Promise<CalcularTop3[]> {
   const filtrar = generarFiltros(filtros);
 
-  const querySql: string = `SELECT CLASIFICACION, COUNT(*) AS total
-FROM ppi
+  const querySql: string = `
+  WITH PROYECTOS AS (
+    SELECT
+        ID_EF,
+        COUNT(CC) AS TOTAL_PROYECTOS
+    FROM PPI
+    GROUP BY ID_EF
+)
+
+SELECT CLASIFICACION, COUNT(*) AS total
+FROM ppi p1 JOIN PROYECTOS p2 ON p1.ID_EF = p2.ID_EF
 WHERE CLASIFICACION IS NOT NULL ${filtrar.where}
 GROUP BY CLASIFICACION
 ORDER BY total DESC
@@ -33,20 +42,27 @@ LIMIT 3;
 }
 
 /**Función para traer los proyectos*/
-export async function calcularProyectos(): Promise<PPI[]> {
-  const querySql: string = `
-`;
-
-  const respuesta = await query<PPI>(querySql);
-  return respuesta;
-}
-
 export async function obtenerPPIFIltro(filtros: Filtros): Promise<PPI[]> {
   const filtrar = generarFiltros(filtros);
-  const querySql: string = `SELECT * FROM PPI WHERE 1 = 1  ${filtrar.where}`;
+  const querySql: string = `
+  WITH PROYECTOS AS (
+    SELECT
+        ID_EF,
+        COUNT(CC) AS TOTAL_PROYECTOS
+    FROM PPI
+    GROUP BY ID_EF
+)
+SELECT
+    p1.*,
+    p2.TOTAL_PROYECTOS
+FROM PPI p1
+LEFT JOIN PROYECTOS p2
+    ON p1.ID_EF = p2.ID_EF
+    WHERE 1 = 1 ${filtrar.where}
+  `;
   console.log(querySql, filtrar.params);
 
-  const respuesta = await query<PPI>(querySql, filtrar.params);
+  const respuesta = await query<PPI>(querySql, [...filtrar.params]);
   return respuesta;
 }
 export async function obtenerEstatus(): Promise<ListaEstatus[]> {
@@ -55,16 +71,16 @@ export async function obtenerEstatus(): Promise<ListaEstatus[]> {
   return respuesta;
 }
 
-export async function obtenerEF(filtros:Filtros): Promise<ListaEF[]> {
+export async function obtenerEF(filtros: Filtros): Promise<ListaEF[]> {
   const filtrar = generarFiltros(filtros);
-  const querySql: string = `SELECT DISTINCT ID_EF, EF FROM PPI WHERE 1 = 1 ${filtrar.where} ORDER BY ID_EF ASC`;
+  const querySql: string = `SELECT DISTINCT ID_EF, EF FROM PPI p1 WHERE CAST(ID_EF AS INTEGER) < 33 ${filtrar.where} ORDER BY ID_EF ASC`;
   const respuesta = await query<ListaEF>(querySql, filtrar.params);
   return respuesta;
 }
-export async function obtenerMunicipios(filtros:Filtros): Promise<ListaMunicipio[]> {
-    const filtrar = generarFiltros(filtros);
+export async function obtenerMunicipios(filtros: Filtros): Promise<ListaMunicipio[]> {
+  const filtrar = generarFiltros(filtros);
 
-  const querySql: string = `SELECT DISTINCT  ID_EF, ID_MUN, MUN  FROM PPI WHERE 1 = 1 ${filtrar.where} ORDER BY MUN ASC `;
+  const querySql: string = `SELECT DISTINCT  ID_EF, ID_MUN, MUN  FROM PPI p1 WHERE 1 = 1 ${filtrar.where} ORDER BY MUN ASC `;
   const respuesta = await query<ListaMunicipio>(querySql, filtrar.params);
   return respuesta;
 }
@@ -79,19 +95,58 @@ export async function obtenerMertropolis(): Promise<ListaMetropolis[]> {
   return respuesta;
 }
 
-export async function obtenerRamos(filtros:Filtros): Promise<ListaRamo[]> {
+export async function obtenerRamos(filtros: Filtros): Promise<ListaRamo[]> {
   const filtrar = generarFiltros(filtros);
-  const querySql: string = `SELECT DISTINCT RAMO FROM PPI WHERE 1 = 1 ${filtrar.where} ORDER BY RAMO ASC`;
+  const querySql: string = `SELECT DISTINCT RAMO FROM PPI p1 WHERE 1 = 1 ${filtrar.where} ORDER BY RAMO ASC`;
   const respuesta = await query<ListaRamo>(querySql, filtrar.params);
   return respuesta;
 }
-export async function obtenerUnidades(filtros:Filtros): Promise<ListaUnidad[]> {
+export async function obtenerUnidades(filtros: Filtros): Promise<ListaUnidad[]> {
   const filtrar = generarFiltros(filtros);
-  const querySql: string = `SELECT DISTINCT UNIDAD FROM PPI WHERE 1 = 1 ${filtrar.where} ORDER BY UNIDAD ASC`;
+  const querySql: string = `SELECT DISTINCT UNIDAD FROM PPI p1 WHERE 1 = 1 ${filtrar.where} ORDER BY UNIDAD ASC`;
   const respuesta = await query<ListaUnidad>(querySql, filtrar.params);
   return respuesta;
 }
+export async function obtenerClasificaciones(): Promise<ListaClasificaciones[]> {
+  const querySql: string = `SELECT DISTINCT CLASIFICACION FROM PPI p1 WHERE CLASIFICACION NOT NULL ORDER BY CLASIFICACION ASC`;
+  const respuesta = await query<ListaClasificaciones>(querySql);
+  return respuesta;
+}
+export async function obtenerPPExtranjero(filtros: Filtros): Promise<ListaEnExtranjero[]> {
+  const filtrar = generarFiltros(filtros);
+  const querySql: string = `
+    WITH PROYECTOS AS (
+    SELECT
+        ID_EF,
+        COUNT(CC) AS TOTAL_PROYECTOS
+    FROM PPI
+    GROUP BY ID_EF
+)
+  SELECT  p1.EF AS TIPO,
+    COUNT(*) AS TOTAL FROM PPI p1 JOIN PROYECTOS p2 ON p1.ID_EF = p2.ID_EF WHERE p1.ID_EF IN ('33', '34', '35')  ${filtrar.where}
+GROUP BY p1.ID_EF, p1.EF ORDER BY p1.ID_EF`;
+  const respuesta = await query<ListaEnExtranjero>(querySql, filtrar.params);
+  return respuesta;
+}
+export async function obtenerRangoFechas(filtros: Filtros): Promise<ListaRangoFechas> {
+    const filtrar = generarFiltros(filtros);
 
+  const querySql: string = `
+  WITH PROYECTOS AS (
+    SELECT
+        ID_EF,
+        COUNT(CC) AS TOTAL_PROYECTOS
+    FROM PPI
+    GROUP BY ID_EF
+)
+
+  SELECT
+    MIN(YEAR(FECHA_INICIO_CAL_FF)) AS INICIAL,
+    MAX(YEAR(FECHA_FIN_CAL_FF)) AS FINAL
+FROM PPI p1 JOIN PROYECTOS p2 ON p1.ID_EF = p2.ID_EF  WHERE 1 = 1 ${filtrar.where}`;
+  const respuesta = await query<ListaRangoFechas>(querySql, filtrar.params);
+  return respuesta[0];
+}
 export interface ContarTotal {
   total: number;
 }
@@ -121,4 +176,15 @@ export interface ListaRamo {
 }
 export interface ListaUnidad {
   UNIDAD: string;
+}
+export interface ListaClasificaciones {
+  CLASIFICACION: string;
+}
+export interface ListaEnExtranjero {
+  TIPO: string;
+  TOTAL: number;
+}
+export interface ListaRangoFechas{
+  INICIAL:number;
+  FINAL:number;
 }

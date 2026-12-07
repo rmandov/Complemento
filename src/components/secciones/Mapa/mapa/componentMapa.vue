@@ -23,17 +23,24 @@ import { Feature, FeatureCollection } from "geojson";
 import BotonRegresar from './BotonRegresar.vue';
 import { Filtros } from '../ViewMapa.vue';
 import {
+  clasificacionColores,
   estiloEF,
   estiloEFHover,
   estiloEFSeleccionado,
   estiloMun,
   estiloMunHover,
   estiloMunSeleccionado,
+  getChoroplethColor,
 } from '../utils/estilosCapas';
 import { useMunicipiosCache } from '../utils/useMunicipiosCache';
 import { PPI } from '../utils/duckdb';
 import { obtenerPPIFIltro } from '../utils/querys/predeterminadoQuerys';
 import { formatearMoneda } from '../utils/querys/generales';
+import FiltroClasificaciones from '../filtros/FiltroClasificaciones.vue';
+import BotonActivarProyectos from './BotonActivarProyectos.vue';
+import FiltroEscalaColor from '../filtros/FiltroEscalaColor.vue';
+import ContadorPPEXT from '../filtros/filtrosAreasInteres/ContadorPPEXT.vue';
+import FiltroRangoFechas from '../filtros/filtrosAreasInteres/FiltroRangoFechas.vue';
 
 const mapa = ref<L.Map | null>(null);
 const mapaContainer = ref<HTMLElement | null>(null);
@@ -76,7 +83,23 @@ async function crearCapaEstados() {
         onFeatureMouseOut: handleMouseOutEF
       }
     );
+    if (capaEstados.value) {
+      capaEstados.value.eachLayer((layer) => {
 
+        const feature = (layer as L.Path & {
+          feature?: GeoJSON.Feature;
+        }).feature;
+
+        const fnom = feature?.properties?.NOMGEO;
+        layer.bindTooltip(fnom,
+          {
+            sticky: true,
+            direction: "auto",
+            offset: [5, 5]
+          }
+        );
+      })
+    }
     // Aplicar selección existente al cargar la capa
     actualizarEstiloEF(filtros.value.id_ef);
   }
@@ -185,6 +208,13 @@ watch(
 // Evento de clic sobre un estado
 function handleClickEF({ feature, layer }: GeoJsonFeatureEvent) {
   const id = formatearID(feature.properties?.CVE_ENT);
+
+  const proyectos = proyectosPPI.value.filter(
+    (pr) => pr.ID_EF === feature.properties?.CVE_ENT
+  );
+
+  if (proyectos.length < 1) return;
+
   filtros.value.id_ef = id;
   filtros.value.id_municipio = undefined;
 }
@@ -247,25 +277,87 @@ function eliminarLimitesMunicipios() {
   }
 }
 
-watch(filtros , async (nvo) => {
-  if(nvo.id_municipio && !nvo.id_ef){
-    nvo.id_municipio=undefined;
+watch(filtros, async (nvo) => {
+  if (nvo.id_municipio && !nvo.id_ef) {
+    nvo.id_municipio = undefined;
   }
-  if(nvo.unidad && !nvo.ramo){
-    nvo.unidad=undefined;
+  if (nvo.unidad && !nvo.ramo) {
+    nvo.unidad = undefined;
   }
+  if (nvo.id_ef && !nvo.region && !nvo.metropoli && (nvo.tipo_area !== undefined && nvo.tipo_area !== 1)) {
+    nvo.id_ef = undefined;
+  }
+
   proyectosPPI.value = await obtenerPPIFIltro(nvo);
 }, {
-  deep:true
+  deep: true
 })
+const habilitarCapaProyectos = ref(false);
+function handleChangeCapaProyectos() {
+  habilitarCapaProyectos.value = !habilitarCapaProyectos.value;
+  if (habilitarCapaProyectos.value) {
+    activarCapaProyectos();
+  }
+  else {
+    capaProyectos.value?.clearLayers();
+    if (capaProyectos.value) {
+      mapa.value?.addLayer(capaProyectos.value);
+
+    }
+
+  }
+}
 watch(
   proyectosPPI,
-  () => {
-    capaProyectos.value = dibujarProyectos();
-    mapa.value?.addLayer(capaProyectos.value);
+  (nvo) => {
+    if (habilitarCapaProyectos.value) {
+      activarCapaProyectos();
+    }
+    if (!capaEstados.value) return
+    capaEstados.value.eachLayer((layer) => {
+      if (!(layer instanceof L.Path)) return;
+
+      const feature = (layer as L.Path & {
+        feature?: GeoJSON.Feature;
+      }).feature;
+      const fid = feature?.properties?.CVE_ENT;
+      const np = nvo.filter((pr) => pr.ID_EF === fid).length;
+      const colorFil = getChoroplethColor(np).color;
+      const selec = filtros.value.id_ef === fid;
+
+      layer.setStyle({
+        ...estiloEF,
+        fillColor: colorFil,
+        fillOpacity: selec ? estiloEFSeleccionado.fillOpacity : estiloEF.fillOpacity,
+      })
+    })
+    /*
+        if (!capaMunicipios.value) return
+        if (filtros.value.id_municipio) return
+        capaMunicipios.value.eachLayer((layer) => {
+          if (!(layer instanceof L.Path)) return;
+
+          const feature = (layer as L.Path & {
+            feature?: GeoJSON.Feature;
+          }).feature;
+          const fid = feature?.properties?.CVEGEO;
+          const np = nvo.filter((pr) => pr.ID_MUN === fid).length;
+          const colorFil = getChoroplethColor(np).color;
+          const selec = filtros.value.id_municipio === fid;
+          layer.setStyle({
+            ...estiloMun,
+            fillColor: colorFil,
+            fillOpacity: selec ? estiloMunSeleccionado.fillOpacity : estiloMun.fillOpacity,
+          })
+        })*/
   },
   { deep: true }
 );
+function activarCapaProyectos() {
+  capaProyectos.value = dibujarProyectos();
+  mapa.value?.addLayer(capaProyectos.value);
+
+}
 
 const estiloBase = {
   radius: 6,
@@ -299,14 +391,15 @@ function dibujarProyectos(): L.FeatureGroup {
 
     // Crear marcador
     const marcador = L.circleMarker([lat, lon], {
-      ...estiloBase
+      ...estiloBase,
+      fillColor: clasificacionColores[proyecto.CLASIFICACION]?.normal ?? estiloBase.fillColor
     });
 
     // Popup
-    marcador.bindTooltip(proyecto.CC,{});
+    marcador.bindTooltip(proyecto.NOMBRE_PPI, {});
     marcador.bindPopup(`
       <div>
-        <strong>${proyecto.CC}</strong>
+        <strong>${proyecto.NOMBRE_PPI}</strong>
         <br>
         <b>Fecha inicial:</b> ${new Date(proyecto.FECHA_INICIO_CAL_FF).toLocaleDateString()}
         <br>
@@ -328,6 +421,25 @@ function dibujarProyectos(): L.FeatureGroup {
   <div class="w-full h-[80dvh] lg:h-full rounded-lg overflow-hidden relative">
     <div ref="mapaContainer" class="w-full h-full"></div>
     <BotonRegresar @on-click="filtros.id_ef = undefined" />
+    <BotonActivarProyectos :habilitado="habilitarCapaProyectos" @on-click="handleChangeCapaProyectos" />
+    <FiltroClasificaciones />
+    <main
+      class="absolute z-999 bottom-6 right-0  w-full max-w-full
+       md:max-w-[calc(100%-10rem)] overflow-auto gap-2 h-auto
+        flex items-end justify-end contenedor">
+      <FiltroRangoFechas />
+      <FiltroEscalaColor />
+    </main>
+
+    <ContadorPPEXT />
   </div>
 </template>
-<style scoped></style>
+<style scoped>
+.contenedor {
+  pointer-events: none;
+}
+
+.contenedor>* {
+  pointer-events: auto;
+}
+</style>
