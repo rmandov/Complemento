@@ -1,26 +1,17 @@
 <script setup>
 import { RouterView } from 'vue-router'
 import SphereJourney from '@/modules/home/components/SphereJourney.vue'
+import { useHomeTheme } from '../composables/useHomeTheme'
+import '../styles/home-theme.css'
+
+const { ready, cssVariables } = useHomeTheme()
 </script>
 
 <template>
-  <main class="home">
-    <SphereJourney />
-    <!-- Otras secciones del Home pueden agregarse antes o después del recorrido. -->
+  <main class="home home-theme" :style="cssVariables" :aria-busy="!ready">
+    <!-- La escena se monta una vez, con el tema definitivo o su respaldo. -->
+    <SphereJourney v-if="ready" />
+    <div v-else class="home-theme__loading" role="status">Cargando recorrido…</div>
   </main>
   <RouterView />
 </template>
-
-<style scoped>
-.home {
-  font-family: NotoSans, sans-serif;
-  width: 100%;
-  box-sizing: border-box;
-  padding-inline: clamp(12px, 3vw, 50px);
-  margin: 0;
-  background: #fff;
-  /* No usar overflow:hidden/auto: interfiere con la sección sticky. */
-}
-.home :deep(.sphere-journey) { max-width: 1500px; margin-inline: auto; }
-@media (max-width: 767px) { .home { padding-inline: 0; } }
-</style>
