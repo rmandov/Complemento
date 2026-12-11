@@ -11,21 +11,21 @@ const lights = ref([])
 
 // Configuración general
 const config = {
-  minInterval: 6000,
-  maxInterval: 14000,
+  minInterval: 1500,
+  maxInterval: 2500,
 
   minDuration: 8000,
   maxDuration: 15000,
 
-  minSize: 250,
-  maxSize: 650,
+  minSize: 420,
+  maxSize: 620,
 
-  minOpacity: 0.04,
-  maxOpacity: 0.12,
+  minOpacity: 0.50,
+  maxOpacity: 0.50,
 
-  maxLights: 3,
+  maxLights: 8,
 
-  color: '160, 180, 255'
+  color: '144, 116, 255'
 }
 
 let timer = null
@@ -115,7 +115,7 @@ onUnmounted(() => {
 
 <style scoped>
 .ambient-background {
-  position: absolute;
+  position: fixed;
   inset: 0;
   overflow: hidden;
   pointer-events: none;
