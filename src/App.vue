@@ -1,13 +1,13 @@
 <script setup>
 import { RouterView } from 'vue-router'
-import Navbar from './modules/nav/views/navbar_ciclo.vue'
-import logoImg from '@/assets/img/logo.png'
+
 import Footer from './modules/footer/views/footer.vue'
+import NavPlantilla from './modules/nav/NavPlantilla.vue';
 </script>
 
 <template>
   <main class="flex flex-col min-h-dvh">
-    <Navbar :logoSrc="logoImg"></Navbar>
+    <NavPlantilla/>
     <div class="flex-1">
       <RouterView />
 
