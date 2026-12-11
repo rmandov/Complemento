@@ -4,7 +4,6 @@ import {
   ACESFilmicToneMapping,
   AmbientLight,
   BufferGeometry,
-  Color,
   DirectionalLight,
   Group,
   Line,
@@ -27,10 +26,10 @@ import { createJourneyPath, journeyCurveProgress } from "../utils/journeyPath";
 import { JOURNEY_CONFIG } from "../config/journeyConfig";
 
 /**
- * Una escena, un renderer y una esfera azul (o GLB opcional) durante el recorrido.
+ * Una escena, un renderer y un modelo durante todo el recorrido; apariencia reactiva desde el tema.
  * scrollProgress es la única fuente de verdad; el render lo interpola visualmente.
  */
-export function useJourneyScene(containerRef, scrollProgress, stageCount) {
+export function useJourneyScene(containerRef, scrollProgress, stageCount, homeTheme) {
   const error = ref("");
   const { loadModel } = useGltfModel();
   const config = JOURNEY_CONFIG;
@@ -55,6 +54,8 @@ export function useJourneyScene(containerRef, scrollProgress, stageCount) {
   let targetProgress = 0;
   let environmentTarget;
   let elapsedSeconds = 0;
+  let lights;
+  const originalMaterials = new Map();
   const point = new Vector3();
   const tangent = new Vector3();
   const forward = new Vector3(...config.model.forwardAxis).normalize();
@@ -63,9 +64,10 @@ export function useJourneyScene(containerRef, scrollProgress, stageCount) {
   const mobileQuery = "(max-width: 767px)";
 
   function getSizeFactor(width) {
-    if (width < 768) return config.model.mobileScale;
-    if (width < 1024) return config.model.tabletScale;
-    return config.model.scale;
+    const scale = homeTheme.value.scene.sphere.scale;
+    if (width < 768) return config.model.mobileScale * scale;
+    if (width < 1024) return config.model.tabletScale * scale;
+    return config.model.scale * scale;
   }
 
   // ==========================================
@@ -83,7 +85,7 @@ export function useJourneyScene(containerRef, scrollProgress, stageCount) {
       scene.environment = environmentTarget.texture;
 
       // Controla la iluminación ambiental de reflejos
-      scene.environmentIntensity = config.lighting.environmentIntensity;
+      scene.environmentIntensity = homeTheme.value.scene.lighting.environmentIntensity;
     } finally {
       room.dispose();
       pmrem.dispose();
@@ -94,7 +96,7 @@ export function useJourneyScene(containerRef, scrollProgress, stageCount) {
     scene = new Scene();
 
     // Fondo transparente si no hay color configurado
-    scene.background = config.camera.background ? new Color(config.camera.background) : null;
+    scene.background = null;
     camera = new PerspectiveCamera(config.camera.fov, 1, config.camera.near, config.camera.far);
     camera.position.set(0, 0, config.camera.distance);
     camera.lookAt(0, 0, 0);
@@ -110,30 +112,26 @@ export function useJourneyScene(containerRef, scrollProgress, stageCount) {
     // ILUMINACIÓN CINEMATOGRÁFICA
     // ==========================================
 
-    // Luz ambiental tenue
-    scene.add(new AmbientLight(0xffffff, 0.35));
-
-    // Luz principal frontal
-    const key = new DirectionalLight(0xffffff, config.lighting.keyIntensity);
-
-    key.position.set(-4, 5, 7);
-    scene.add(key);
-
-    // Luz secundaria azulada
-    const fill = new DirectionalLight(0xc9ddff, config.lighting.fillIntensity);
-
-    fill.position.set(5, -2, 3);
-    scene.add(fill);
-
-    // Contraluz azulada
-    const rim = new DirectionalLight(0xa9caff, config.lighting.rimIntensity);
-
-    rim.position.set(1, 3, -5);
-    scene.add(rim);
+    const appearance = homeTheme.value.scene;
+    const lighting = appearance.lighting;
+    lights = {
+      ambient: new AmbientLight(lighting.ambientColor, lighting.ambientIntensity),
+      key: new DirectionalLight(lighting.keyColor, lighting.keyIntensity),
+      fill: new DirectionalLight(lighting.fillColor, lighting.fillIntensity),
+      rim: new DirectionalLight(lighting.rimColor, lighting.rimIntensity),
+    };
+    lights.key.position.set(-4, 5, 7);
+    lights.fill.position.set(5, -2, 3);
+    lights.rim.position.set(1, 3, -5);
+    Object.values(lights).forEach((light) => scene.add(light));
 
     route = new Line(
       new BufferGeometry(),
-      new LineBasicMaterial({ color: "#7f9cdb", opacity: 0.28, transparent: true }),
+      new LineBasicMaterial({
+        color: appearance.path.color,
+        opacity: appearance.path.opacity,
+        transparent: true,
+      }),
     );
     route.visible = config.journey.showPath;
     scene.add(route);
@@ -157,7 +155,7 @@ export function useJourneyScene(containerRef, scrollProgress, stageCount) {
     // Tone mapping cinematográfico
     renderer.toneMapping = ACESFilmicToneMapping;
 
-    renderer.toneMappingExposure = config.lighting.toneMappingExposure;
+    renderer.toneMappingExposure = homeTheme.value.scene.lighting.toneMappingExposure;
 
     renderer.domElement.setAttribute("aria-hidden", "true");
 
@@ -179,6 +177,68 @@ export function useJourneyScene(containerRef, scrollProgress, stageCount) {
     const qz = new Quaternion().setFromAxisAngle(new Vector3(0, 0, 1), euler.z);
     rotationCorrection.copy(qx).multiply(qy).multiply(qz);
   }
+
+  // Solo materiales, luces y escala: no se alteran la geometría ni los puntos de la ruta.
+  function applyAppearance() {
+    if (!renderer || !scene || destroyed) return;
+    const appearance = homeTheme.value.scene;
+    const lighting = appearance.lighting;
+    renderer.toneMappingExposure = lighting.toneMappingExposure;
+    scene.environmentIntensity = lighting.environmentIntensity;
+    for (const [name, light] of Object.entries(lights || {})) {
+      light.color.set(lighting[`${name}Color`]);
+      light.intensity = lighting[`${name}Intensity`];
+    }
+    route.material.color.set(appearance.path.color);
+    route.material.opacity = appearance.path.opacity;
+
+    modelRoot?.traverse((object) => {
+      if (!object.isMesh) return;
+      const materials = Array.isArray(object.material) ? object.material : [object.material];
+      for (const material of materials.filter(Boolean)) {
+        if (!originalMaterials.has(material)) {
+          const saved = { color: material.color?.clone() };
+          for (const key of [
+            "metalness",
+            "roughness",
+            "clearcoat",
+            "clearcoatRoughness",
+            "envMapIntensity",
+          ]) {
+            if (key in material) saved[key] = material[key];
+          }
+          originalMaterials.set(material, saved);
+        }
+        if (config.model.type === "glb" && appearance.model.preserveGltfMaterials) {
+          const original = originalMaterials.get(material);
+          if (original.color) material.color.copy(original.color);
+          for (const [key, value] of Object.entries(original))
+            if (key !== "color") material[key] = value;
+        } else if (object.userData.homeThemeRole === "seam") {
+          material.color.set(appearance.sphere.seamColor);
+          material.opacity = appearance.sphere.seamOpacity;
+        } else {
+          material.color?.set(appearance.sphere.color);
+          for (const key of [
+            "metalness",
+            "roughness",
+            "clearcoat",
+            "clearcoatRoughness",
+            "envMapIntensity",
+          ]) {
+            if (key in material) material[key] = appearance.sphere[key];
+          }
+        }
+        material.needsUpdate = true;
+      }
+    });
+    if (modelRoot && containerRef.value)
+      modelRoot.scale.setScalar(getSizeFactor(containerRef.value.clientWidth));
+    renderOnce();
+    requestLoop();
+  }
+
+  watch(homeTheme, applyAppearance);
 
   function onContextLost(event) {
     event.preventDefault();
@@ -215,7 +275,7 @@ export function useJourneyScene(containerRef, scrollProgress, stageCount) {
       closed: config.journey.closed,
     });
     route.geometry.dispose();
-    route.geometry = new BufferGeometry().setFromPoints(path.getSpacedPoints(180));
+    route.geometry = new BufferGeometry().setFromPoints(path.getSpacedPoints(360));
     if (modelRoot) modelRoot.scale.setScalar(getSizeFactor(width));
     updateObjectPosition();
     updateCamera();
@@ -306,7 +366,11 @@ export function useJourneyScene(containerRef, scrollProgress, stageCount) {
     // ANIMACIÓN CINEMATOGRÁFICA
     // ==========================================
 
-    const isAnimating = config.model.rotate && config.model.rotationMode === "time" && !reducedMotion && Boolean(modelRoot);
+    const isAnimating =
+      config.model.rotate &&
+      config.model.rotationMode === "time" &&
+      !reducedMotion &&
+      Boolean(modelRoot);
 
     if (isAnimating) {
       elapsedSeconds += deltaSeconds;
@@ -382,24 +446,27 @@ export function useJourneyScene(containerRef, scrollProgress, stageCount) {
       intersectionObserver.observe(containerRef.value);
       resize();
 
-      const root = config.model.type === "glb"
-        ? (await loadModel(config.model.path)).root
-        : createBlueSphere(config);
+      const root =
+        config.model.type === "glb"
+          ? (await loadModel(config.model.path)).root
+          : createBlueSphere(config, homeTheme.value.scene.sphere);
       if (destroyed) {
         disposeModel(root);
         return;
       }
       modelRoot = root;
       spin.add(root);
+      applyAppearance();
       modelRoot.scale.setScalar(getSizeFactor(containerRef.value.clientWidth));
       updateObjectPosition();
       requestLoop();
     } catch (loadError) {
       if (destroyed) return;
       console.error("SphereJourney: no se pudo inicializar el modelo 3D", loadError);
-      error.value = config.model.type === "glb"
-        ? `No fue posible cargar el modelo 3D (${config.model.path}). Revisa el archivo en public/models/.`
-        : "No fue posible iniciar la esfera 3D. Revisa que el navegador tenga WebGL y aceleración gráfica activados.";
+      error.value =
+        config.model.type === "glb"
+          ? `No fue posible cargar el modelo 3D (${config.model.path}). Revisa el archivo en public/models/.`
+          : "No fue posible iniciar la esfera 3D. Revisa que el navegador tenga WebGL y aceleración gráfica activados.";
     }
   });
 
@@ -436,6 +503,7 @@ export function useJourneyScene(containerRef, scrollProgress, stageCount) {
     // Liberar entorno metálico
     environmentTarget?.dispose();
     environmentTarget = null;
+    originalMaterials.clear();
 
     // Liberar renderer
     if (renderer) {
