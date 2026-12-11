@@ -26,10 +26,10 @@ const journeyStyle = {
 <template>
   <section ref="sectionRef" class="sphere-journey" :style="journeyStyle" aria-label="Recorrido interactivo 3D">
     <div class="sphere-journey__sticky">
-      <h1 class="sphere-journey__title">
+      <!-- <h1 class="sphere-journey__title">
         Complementariedades y sinergias de los Programas y Proyectos de Inversión
         <span class="sphere-journey__title-accent">(PPI)</span>
-      </h1>
+      </h1> -->
       <div class="sphere-journey__stage">
         <div ref="canvasRef" class="sphere-journey__canvas" aria-hidden="true"></div>
         <StageNavigation :stages="stages" :active-index="activeIndex" :progress="progress"
